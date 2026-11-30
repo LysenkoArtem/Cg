@@ -41,8 +41,6 @@ using simple_polygon_2 = std::vector<point_2>;
 using points_array = std::vector<point_2>;
 
 using polygon_tangents_2 = std::pair<point_2, point_2>;
-using triangle = std::vector<point_2>;
-using triangulation = std::vector<triangle>;
 
 struct index_3 {
     size_t i0;
@@ -84,6 +82,7 @@ simple_polygon_2 prh_rec(points_array& points, int start, int end);
 simple_polygon_2 merge_points(simple_polygon_2 left, simple_polygon_2 right);
 
 triangulation_2 ear_clipping(simple_polygon_2 const &poly);
+simple_polygon_2 read_from_file();
 
 
 }

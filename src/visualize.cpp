@@ -158,17 +158,22 @@ void draw_block_2(cg::points_array points, cg::points_array border) {
     }
 }
 
-void draw_triangulation(cg::triangulation trgn) {
+void draw_triangulation(cg::simple_polygon_2 poly, cg::triangulation_2 trgn) {
     sf::RenderWindow window(
         sf::VideoMode({WIDTH, HEIGHT}),
         "Calc geometry"
     );
 
     sf::ConvexShape triangle;
-    sf::Color fillColor = {255, 0, 0, 70};
-    triangle.setFillColor(fillColor);
+    sf::Color fillColor[3] = {
+        {255, 0, 0, 70},
+        {0, 255, 0, 70},
+        {0, 0, 255, 70},
+    };
+    int c = 0;
+    triangle.setFillColor(fillColor[c]);
     triangle.setOutlineColor(sf::Color::Black);
-    triangle.setOutlineThickness(1);
+    triangle.setOutlineThickness(0);
     triangle.setPointCount(3);
 
     while (window.isOpen()) {
@@ -179,10 +184,13 @@ void draw_triangulation(cg::triangulation trgn) {
 
         window.clear(sf::Color::White);
 
+        c  = 0;
         for (auto& tr : trgn) {
-            for (int i = 0; i < 3; i++) {
-                triangle.setPoint(i, transform_to_vis(tr[i]));
-            }
+            c = (++c)%3;
+            triangle.setFillColor(fillColor[c]);
+            triangle.setPoint(0, transform_to_vis(poly[tr.i0]));
+            triangle.setPoint(1, transform_to_vis(poly[tr.i1]));
+            triangle.setPoint(2, transform_to_vis(poly[tr.i2]));
             window.draw(triangle);
         }
 

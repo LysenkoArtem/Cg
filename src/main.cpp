@@ -20,7 +20,7 @@ int main() {
     cg::simple_polygon_2 poly;
     cg::points_array arr;
     cg::points_array border;
-    cg::triangulation triang;
+    cg::triangulation_2 triang;
     switch (mode) {
         case 1:
             poly = cg::generate_convex_polygon(n);
@@ -57,10 +57,17 @@ int main() {
             break;
 
         case 8:
-            triang.push_back({{0, 1}, {0, -1}, {1, 0}});
-            triang.push_back({{0, 1}, {0, -1}, {-1, 0}});
-            draw_triangulation(triang);
+            poly = cg::generate_star_polygon(n);
+            triang = cg::ear_clipping(poly);
+            draw_triangulation(poly, triang);
             break;
+
+        case 9:
+            poly = cg::read_from_file();
+            std::cerr << poly[0].x << ' ' << poly[0].y;
+            draw_poligon(poly, 1);
+            break;
+        
             
         default:
             std::cout << "Неправильные аргументы";

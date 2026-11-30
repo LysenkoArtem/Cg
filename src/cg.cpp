@@ -2,6 +2,7 @@
 #include <algorithm>
 #include <cstddef>
 #include <cstdlib>
+#include <fstream>
 #include <iostream>
 #include <list>
 #include <math.h>
@@ -368,13 +369,15 @@ triangulation_2 ear_clipping(const simple_polygon_2 &poly) {
         return (orientation(cyclic_prev(p)->coords, p->coords, cyclic_next(p)->coords) == Orientation::right);
     };
 
-    auto is_ear = [&concave_list, &cyclic_next, &cyclic_prev](vertex_handle_t p) {
-        if (p->concave)
-            return false;
-        for (auto const &cp: concave_list) {
-            if (orientation(cyclic_prev(p)->coords,  p->coords, cp->coords) == Orientation::left 
+    auto point_in_triangle = [&cyclic_next, &cyclic_prev](vertex_handle_t p, vertex_handle_t cp) {
+        return (orientation(cyclic_prev(p)->coords,  p->coords, cp->coords) == Orientation::left 
                 && orientation(p->coords, cyclic_next(p)->coords, cp->coords) == Orientation::left
-                && orientation(cyclic_next(p)->coords, cyclic_prev(p)->coords, cp->coords) == Orientation::left) 
+                && orientation(cyclic_next(p)->coords, cyclic_prev(p)->coords, cp->coords) == Orientation::left);
+    };
+
+    auto is_ear = [&concave_list, &cyclic_next, &cyclic_prev, point_in_triangle](vertex_handle_t p) {
+        for (auto const &cp: concave_list) {
+            if (point_in_triangle(p, cp)) 
                 return false;
         }
         return true;
@@ -391,13 +394,77 @@ triangulation_2 ear_clipping(const simple_polygon_2 &poly) {
         }
     }
     for (auto p = vertex_list.begin(); p != vertex_list.end(); ++p) {
-        if (is_ear(p)) {
+        if (is_ear(p) && !p->concave) {
             p->ear = ears_list.emplace(ears_list.end(), p);
         }
     }
 
-    return {};
+    while (vertex_list.size() > 3) {
+        auto v_curr = ears_list.front();
+        auto v_next = cyclic_next(v_curr);
+        auto v_prev = cyclic_prev(v_curr);
+        ears_list.pop_front();
 
+        output_triangle(v_prev, v_curr, v_next);
+        vertex_list.erase(v_curr);
+
+
+        for (auto v: {v_prev, v_next}) {
+            if (v->concave) {
+                if (!is_concave(v)) {
+                    concave_list.erase(*v->concave);
+                    v->concave = {};
+                    v->ear = ears_list.emplace(ears_list.end(), v);
+                }
+            }
+            else {
+                if (!v->ear) {
+                    v->ear = ears_list.emplace(ears_list.end(), v);
+                }
+            }
+        }
+        for (auto v: {v_prev, v_next}) {
+            if (v->ear && !is_ear(v)) {
+                ears_list.erase(*v->ear);
+                v->ear = {};
+            }
+        }
+    }
+    auto v = ears_list.front();
+    output_triangle(cyclic_prev(v), v, cyclic_next(v));
+    return triangulation;
+
+}
+
+simple_polygon_2 read_from_file() {
+    simple_polygon_2 res;
+    std::ifstream in("crimea.txt");
+    if (in.is_open())
+    {
+        double x, y;
+        while (in >> x >> y)
+        {
+            res.push_back({x, y});
+        }
+    }
+    in.close();
+
+    double max_x = res[0].x;
+    double max_y = res[0].y;
+    double min_x = res[0].x;
+    double min_y = res[0].y;
+    for (int i=0; i < res.size(); i++) {
+        if (res[i].x > max_x)
+            max_x = res[i].x;
+        if (res[i].y > max_y)
+            max_y = res[i].y;
+        if (res[i].x < min_x)
+            min_x = res[i].x;
+        if (res[i].y < min_y)
+            min_y = res[i].y;
+    }
+
+    return res;
 }
 
 
