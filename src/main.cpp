@@ -64,8 +64,14 @@ int main() {
 
         case 9:
             poly = cg::read_from_file();
-            std::cerr << poly[0].x << ' ' << poly[0].y;
+            //triang = cg::ear_clipping(poly);
             draw_poligon(poly, 1);
+            break;
+
+        case 10:
+            poly = cg::generate_convex_polygon(n);
+            triang = cg::mtn_poly(poly);
+            draw_triangulation(poly, triang);
             break;
         
             

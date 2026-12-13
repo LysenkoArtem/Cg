@@ -453,6 +453,7 @@ simple_polygon_2 read_from_file() {
     double max_y = res[0].y;
     double min_x = res[0].x;
     double min_y = res[0].y;
+
     for (int i=0; i < res.size(); i++) {
         if (res[i].x > max_x)
             max_x = res[i].x;
@@ -463,9 +464,103 @@ simple_polygon_2 read_from_file() {
         if (res[i].y < min_y)
             min_y = res[i].y;
     }
+    double c_x = (max_x+min_x)/2;
+    double c_y = (max_y+min_y)/2;
+
+    double k = 3 / std::max(max_x-min_x, max_y-min_y);
+    for (int i=0; i < res.size(); i++) {
+        res[i].x = k*(res[i].x - c_x);
+        res[i].y = k*(res[i].y - c_y);
+    }
 
     return res;
 }
 
+triangulation_2 mtn_poly(simple_polygon_2 const &poly) {
+
+
+
+    struct p2_n {
+        point_2 p;
+        size_t index;
+    };
+
+    triangulation_2 triangulation;
+    auto output_triangle = [&triangulation](p2_n p0, p2_n p1, p2_n p2){
+        triangulation.push_back({p0.index, p1.index, p2.index});
+    };
+
+    std::vector<p2_n> points;
+    for (size_t i=0; i < poly.size(); i++) {
+        points.push_back({poly[i], i});
+    }
+
+    std::sort(points.begin(), points.end(), [](p2_n a, p2_n b) {
+        return (a.p.y < b.p.y || (a.p.y == b.p.y && a.p.x < b.p.x));
+    });
+
+    auto on_same_chain = [&points] (p2_n a, p2_n b) {
+        auto top = points.front().index;
+        auto bottom = points.back().index;
+        if (top < bottom) {
+            if ((a.index > top && a.index < bottom) && (b.index > top && b.index < bottom))
+                return true;
+
+            if ((a.index > bottom || a.index < top) && (b.index > bottom || b.index < top))
+                return true;
+        }
+        if (top > bottom) {
+            if ((a.index < top && a.index > bottom) && (b.index < top && b.index > bottom))
+                return true;
+
+            if ((a.index < bottom || a.index > top) && (b.index < bottom || b.index > top))
+                return true;
+        }
+        return false;
+    };
+
+    auto is_convex = [] (p2_n a, p2_n b, p2_n c) {
+        return true;
+    };
+
+    std::vector<p2_n> s;
+    s.push_back(points[0]);
+    s.push_back(points[1]);
+
+    for (int i=2; i < points.size()-1; i++) {
+        if (on_same_chain(points[i], s.back())) {
+            auto last = s.back();
+            auto pre_last = s.back();
+            s.pop_back();
+            while (!s.empty() && is_convex(points[i], last, s.back())) {
+                last = s.back();
+                s.pop_back();
+                output_triangle(points[i], last, pre_last);
+            }
+            s.push_back(last);
+        }
+        else {
+            auto last = s.back();
+            while (!s.empty()) {
+                auto v = s.back();
+                s.pop_back();
+                if (!s.empty())
+                    output_triangle(points[i], v, s.back());
+            }
+            s.push_back(last);
+        }
+        s.push_back(points[i]);
+    }
+
+    s.pop_back();
+    while (!s.empty()) {
+        auto v = s.back();
+        s.pop_back();
+        if (!s.empty())
+            output_triangle(points[points.size()-1], v, s.back());
+    }
+
+    return triangulation;
+}
 
 }

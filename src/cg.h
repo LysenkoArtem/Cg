@@ -83,6 +83,8 @@ simple_polygon_2 merge_points(simple_polygon_2 left, simple_polygon_2 right);
 
 triangulation_2 ear_clipping(simple_polygon_2 const &poly);
 simple_polygon_2 read_from_file();
+triangulation_2 mtn_poly(simple_polygon_2 const &poly);
+
 
 
 }
