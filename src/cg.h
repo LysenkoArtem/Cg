@@ -66,6 +66,7 @@ bool is_convex(simple_polygon_2 const& poly);
 simple_polygon_2 generate_convex_polygon(int n);
 simple_polygon_2 generate_star_polygon(int n);
 points_array generate_points(int n);
+simple_polygon_2 generate_monotone_polygon(int n);
 
 bool point_in_simple_polygon(simple_polygon_2& poly, point_2 z);
 bool point_in_star_polygon(simple_polygon_2& poly, point_2 z, point_2 kernel_point);

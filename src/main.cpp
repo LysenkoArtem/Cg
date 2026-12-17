@@ -7,10 +7,10 @@
 
 
 int main() {
-
+    srand((unsigned)time(0)); 
     int mode;
     std::cout << "1.Simple polygon\n" << "2.Convex polygon 1\n" << "3.Convex polygon 2\n" << "4.Star polygon\n" << "5.Tanget to convex\n"
-     << "6.Graham hull\n" << "7.Preparata-Hong\n" << "8.Triangulation\n";
+     << "6.Graham hull\n" << "7.Preparata-Hong\n" << "8.Triangulation\n" << "10.Monotone triangulation\n";
     std::cin >> mode;
 
     int n;
@@ -64,12 +64,12 @@ int main() {
 
         case 9:
             poly = cg::read_from_file();
-            //triang = cg::ear_clipping(poly);
+            triang = cg::ear_clipping(poly);
             draw_poligon(poly, 1);
             break;
 
         case 10:
-            poly = cg::generate_convex_polygon(n);
+            poly = cg::generate_monotone_polygon(n);
             triang = cg::mtn_poly(poly);
             draw_triangulation(poly, triang);
             break;

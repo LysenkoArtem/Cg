@@ -46,7 +46,6 @@ bool is_convex(simple_polygon_2 const& poly) {
 }
 
 simple_polygon_2 generate_convex_polygon(int n) {
-    srand((unsigned)time(0)); 
     std::vector<int> points;
     while (points.size() < n) {
         int p = rand() % 360;
@@ -65,7 +64,6 @@ simple_polygon_2 generate_convex_polygon(int n) {
 }
 
 simple_polygon_2 generate_star_polygon(int n) {
-    srand((unsigned)time(0)); 
     std::vector<int> points;
     while (points.size() < n) {
         int p = rand() % 360;
@@ -83,6 +81,54 @@ simple_polygon_2 generate_star_polygon(int n) {
     return poly;
 }
 
+simple_polygon_2 generate_monotone_polygon(int n) {
+    simple_polygon_2 poly;
+
+    int left_n = (n-2) / 2;
+    int right_n = n-2 - left_n;
+
+    std::vector<point_2> left, right;
+
+
+    for (int i = 0; i < left_n; i++) {
+        float x = -((float)rand() / RAND_MAX);
+        float y = -1.0f + 2.0f * ((float)rand() / RAND_MAX);
+        left.push_back({x, y});
+
+    }
+
+    // Генерация правой цепочки
+
+    for (int i = 0; i < right_n; i++) {
+        float x = (float)rand() / RAND_MAX;
+        float y = -1.0f + 2.0f * ((float)rand() / RAND_MAX);
+        right.push_back({x, y});
+
+    }
+
+    // Сортировка цепочек по y
+    std::sort(left.begin(), left.end(),
+        [](point_2 a, point_2 b) {
+            return a.y < b.y;
+        });
+
+    std::sort(right.begin(), right.end(),
+        [](point_2 a, point_2 b) {
+            return a.y > b.y;
+        });
+
+    poly.push_back({left[0].x/2, -1});
+    // Обход левой цепочки снизу вверх
+    for (auto& p : left)
+        poly.push_back(p);
+
+    // Обход правой цепочки сверху вниз
+    poly.push_back({right[0].x/2, 1});
+    for (auto& p: right)
+        poly.push_back(p);
+
+    return poly;
+}
 
 bool point_in_simple_polygon(simple_polygon_2& poly, point_2 z) {
     int n = poly.size();
@@ -477,9 +523,6 @@ simple_polygon_2 read_from_file() {
 }
 
 triangulation_2 mtn_poly(simple_polygon_2 const &poly) {
-
-
-
     struct p2_n {
         point_2 p;
         size_t index;
@@ -519,8 +562,24 @@ triangulation_2 mtn_poly(simple_polygon_2 const &poly) {
         return false;
     };
 
-    auto is_convex = [] (p2_n a, p2_n b, p2_n c) {
-        return true;
+    auto is_convex = [&points] (p2_n a, p2_n b, p2_n c) {
+        auto top = points.front().index;
+        auto bottom = points.back().index;
+        if (top < bottom) {
+            if ((a.index > top && a.index < bottom))
+                return orientation(c.p, a.p, b.p) == Orientation::left;
+
+            if ((a.index > bottom || a.index < top))
+                return orientation(c.p, a.p, b.p) == Orientation::right;
+        }
+        if (top > bottom) {
+            if ((a.index > top && a.index < bottom))
+                return orientation(c.p, a.p, b.p) == Orientation::right;
+
+            if ((a.index > bottom || a.index < top))
+                return orientation(c.p, a.p, b.p) == Orientation::left;
+        }
+        return false;
     };
 
     std::vector<p2_n> s;
@@ -530,9 +589,9 @@ triangulation_2 mtn_poly(simple_polygon_2 const &poly) {
     for (int i=2; i < points.size()-1; i++) {
         if (on_same_chain(points[i], s.back())) {
             auto last = s.back();
-            auto pre_last = s.back();
             s.pop_back();
             while (!s.empty() && is_convex(points[i], last, s.back())) {
+                auto pre_last = last;
                 last = s.back();
                 s.pop_back();
                 output_triangle(points[i], last, pre_last);
